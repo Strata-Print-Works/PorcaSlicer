@@ -654,6 +654,8 @@ jobs:
           appimagetool=$(find build -name "appimagetool.AppImage" | head -1)
           runtime="$(pwd)/build/runtime-$(uname -m)"
           test -s "$runtime"
+          # The runtime extracts directories as 0700. AppImage users need to read the tree.
+          chmod -R a+rX squashfs-root
           ARCH=$(uname -m) "$appimagetool" --appimage-extract-and-run --runtime-file "$runtime" squashfs-root "$appimage"
           rm -rf squashfs-root
         # Ship the freshly-built validator so slice_check_linux (build_all.yml)
