@@ -38,33 +38,7 @@ on:
     branches:
      - main
      - release/*
-    paths:
-     - 'deps/**'
-     - 'deps_src/**'
-     - 'cmake/**'
-     - 'src/**'
-     - '**/CMakeLists.txt'
-     - 'version.inc'
-     - ".github/workflows/build_*.yml"
-     - ".github/actions/apt-install-deps/**"
-     - ".github/workflows/unit_tests*.yml"
-     - 'build_linux.sh'
-     - 'build_win.bat'
-     - 'scripts/test_build_win.ps1'
-     - 'scripts/prepare_porca_release.py'
-     - 'scripts/test_prepare_porca_release.py'
-     - 'scripts/test_ci_permissions.rb'
-     - '.github/workflows/porca_release.yml'
-     - 'scripts/test_appimage_packaging.py'
-     - 'scripts/test_macos_build.py'
-     - 'scripts/check_exception_throw_info.ps1'
-     - 'scripts/test_check_exception_throw_info.ps1'
-     - 'build_release_macos.sh'
-     - 'scripts/build_preset_cache.*'
-     - 'scripts/flatpak/**'
-     - 'scripts/msix/**'
-     - 'tests/**'
-
+    # Required native checks must report on every PR, including documentation changes.
 
   schedule:
       - cron: '15 2 * * *' # 10:15 AM Singapore time (UTC+8), when macOS runners are least busy
@@ -255,6 +229,24 @@ jobs:
       os: ${{ vars.SELF_HOSTED && 'orca-macos-arm64' || (inputs.macos-arm-runner == 'macos-26' && 'macos-26' || inputs.macos-arm-runner == 'macos-15' && 'macos-15' || 'macos-14') }}
       artifact: ${{ github.sha }}-tests-macos-arm64
       test-dir: build/arm64/tests
+  native_checks:
+    name: Native builds and tests
+    if: ${{ always() && github.event_name == 'pull_request' && github.repository == 'Strata-Print-Works/PorcaSlicer' }}
+    needs:
+      - build_macos_universal
+      - unit_tests_linux_x86_64
+      - unit_tests_linux_aarch64
+      - unit_tests_windows_x64
+      - unit_tests_windows_arm64
+      - unit_tests_macos_arm64
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Verify every required build and test completed successfully
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+
   # Slice a two-colour cube through every shipped printer, and through every
   # system process/filament whose templates no printer's own slice reaches, so
   # every custom g-code and filename_format shipped is expanded (names in {if}

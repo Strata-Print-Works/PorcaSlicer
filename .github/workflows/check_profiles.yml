@@ -9,18 +9,7 @@ on:
     branches:
     - main
     - release/*
-    paths:
-    - 'resources/profiles/**'
-    # orca_profile_tool.py also validates resources/printers/bambu_filament_ids.json, and
-    # both it and its tests live in scripts/, so a PR touching only those must still run
-    # this workflow.
-    - 'resources/printers/**'
-    - 'resources/info/legacy_compatible_printers.json'
-    - 'scripts/**'
-    # orca_profile_tool.py reads the variant key sets from PrintConfig.cpp, and its
-    # tests the obsolete keys, so a PR changing either must be checked against the profiles.
-    - 'src/libslic3r/PrintConfig.cpp'
-    - ".github/workflows/check_profiles.yml"
+    # Required profile validation must report on every PR.
 
   workflow_dispatch:
     inputs:
